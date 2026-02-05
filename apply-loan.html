@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apply Loan | LoanBank</title>
+
+<!-- Bootstrap -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<!-- Custom CSS -->
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+  <div class="container">
+    <a class="navbar-brand" href="customer-home.html">LoanBank</a>
+    <div class="d-flex gap-1">
+      <a href="customer-home.html" class="btn btn-light btn-sm">Home</a>
+      <a href="loan-status.html" class="btn btn-light btn-sm">Status</a>
+    </div>
+  </div>
+</nav>
+
+<!-- FORM -->
+<div class="container mt-5 mb-5">
+  <div class="card shadow p-4 col-lg-8 mx-auto">
+
+    <h3>Loan Application Form</h3>
+    <p class="text-muted">Fill all details carefully.</p>
+
+    <form id="loanForm" enctype="multipart/form-data">
+
+      <!-- PERSONAL DETAILS -->
+      <div class="section-title">Personal Details</div>
+
+      <div class="row mt-3">
+        <div class="col-md-6 mb-3">
+          <label>Full Name</label>
+          <input type="text" name="name" class="form-control" required>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label>Mobile Number</label>
+          <input type="tel" name="mobile" class="form-control" pattern="[0-9]{10}" required>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label>Email</label>
+          <input type="email" name="email" class="form-control" required>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label>Employment Type</label>
+          <select name="employment" class="form-select" required>
+            <option value="">Select</option>
+            <option>Salaried</option>
+            <option>Self Employed</option>
+            <option>Business</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- LOAN DETAILS -->
+      <div class="section-title">Loan Details</div>
+
+      <div class="row mt-3">
+        <div class="col-md-6 mb-3">
+          <label>Loan Type</label>
+          <select name="loanType" id="loanType" class="form-select" required>
+            <option value="">Select</option>
+            <option>Home Loan</option>
+            <option>Education Loan</option>
+            <option>Personal Loan</option>
+            <option>Car Loan</option>
+            <option>Business Loan</option>
+          </select>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label>Loan Amount (₹)</label>
+          <input type="number" name="amount" id="loanAmount" class="form-control" min="10000" step="1000" required>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label>Annual Income (₹)</label>
+          <input type="number" name="income" id="annualIncome" class="form-control" min="100000" step="10000" required>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label>Loan Tenure (Years)</label>
+          <input type="number" id="loanTenure" class="form-control" min="1" max="30" value="5" required>
+        </div>
+      </div>
+
+      <!-- EMI Calculator Section -->
+      <div class="section-title">EMI Calculator</div>
+      <div class="emi-calculator mt-3">
+        <div class="row">
+          <div class="col-md-4">
+            <label>Principal Amount</label>
+            <div class="input-group">
+              <span class="input-group-text">₹</span>
+              <input type="text" id="emiPrincipal" class="form-control" readonly>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label>Interest Rate (per annum)</label>
+            <div class="input-group">
+              <input type="text" id="emiRate" class="form-control" readonly>
+              <span class="input-group-text">%</span>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label>Tenure (Months)</label>
+            <input type="text" id="emiTenure" class="form-control" readonly>
+          </div>
+        </div>
+        <div class="emi-result" id="emiResult" style="display:none;">
+          <div class="amount" id="emiAmount">₹0</div>
+          <div>Monthly EMI</div>
+          <div class="mt-3">
+            <small>Total Amount: <span id="totalAmount">₹0</span> | Total Interest: <span id="totalInterest">₹0</span></small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Eligibility Checker -->
+      <div class="section-title">Eligibility Check</div>
+      <div id="eligibilityResult" class="mt-3"></div>
+
+      <!-- DOCUMENT UPLOAD -->
+      <div class="section-title">Upload Documents</div>
+      <div class="alert alert-info">
+        <i class="fas fa-info-circle"></i> Please upload all required documents (PDF/JPG/PNG, Max 5MB each)
+      </div>
+
+      <div class="row">
+        <!-- Aadhaar Card -->
+        <div class="col-md-6 mb-3">
+          <label class="form-label">
+            <i class="fas fa-id-card text-primary"></i> Aadhaar Card <span class="text-danger">*</span>
+          </label>
+          <input type="file" name="aadhaar" id="aadhaar" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required>
+          <small class="text-muted">Front and Back (if separate files, upload front first)</small>
+          <div id="aadhaarPreview" class="mt-2"></div>
+        </div>
+
+        <!-- PAN Card -->
+        <div class="col-md-6 mb-3">
+          <label class="form-label">
+            <i class="fas fa-credit-card text-primary"></i> PAN Card <span class="text-danger">*</span>
+          </label>
+          <input type="file" name="pan" id="pan" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required>
+          <small class="text-muted">Both sides if applicable</small>
+          <div id="panPreview" class="mt-2"></div>
+        </div>
+
+        <!-- Income Proof -->
+        <div class="col-md-6 mb-3">
+          <label class="form-label">
+            <i class="fas fa-file-invoice-dollar text-primary"></i> Income Proof <span class="text-danger">*</span>
+          </label>
+          <input type="file" name="incomeProof" id="incomeProof" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required>
+          <small class="text-muted">Salary slip / ITR / Bank statement</small>
+          <div id="incomeProofPreview" class="mt-2"></div>
+        </div>
+
+        <!-- Bank Statement -->
+        <div class="col-md-6 mb-3">
+          <label class="form-label">
+            <i class="fas fa-file-alt text-primary"></i> Bank Statement <span class="text-danger">*</span>
+          </label>
+          <input type="file" name="bankStatement" id="bankStatement" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required>
+          <small class="text-muted">Last 6 months</small>
+          <div id="bankStatementPreview" class="mt-2"></div>
+        </div>
+
+        <!-- Photo -->
+        <div class="col-md-6 mb-3">
+          <label class="form-label">
+            <i class="fas fa-user-circle text-primary"></i> Passport Size Photo <span class="text-danger">*</span>
+          </label>
+          <input type="file" name="photo" id="photo" class="form-control" accept=".jpg,.jpeg,.png" required>
+          <small class="text-muted">Recent passport size photo</small>
+          <div id="photoPreview" class="mt-2"></div>
+        </div>
+
+        <!-- Signature -->
+        <div class="col-md-6 mb-3">
+          <label class="form-label">
+            <i class="fas fa-signature text-primary"></i> Signature <span class="text-danger">*</span>
+          </label>
+          <input type="file" name="signature" id="signature" class="form-control" accept=".jpg,.jpeg,.png" required>
+          <small class="text-muted">Scanned signature on white background</small>
+          <div id="signaturePreview" class="mt-2"></div>
+        </div>
+
+        <!-- Additional Documents (Optional) -->
+        <div class="col-md-12 mb-3">
+          <label class="form-label">
+            <i class="fas fa-file-upload text-primary"></i> Additional Documents (Optional)
+          </label>
+          <input type="file" name="additionalDocs[]" id="additionalDocs" class="form-control" multiple accept=".pdf,.jpg,.jpeg,.png">
+          <small class="text-muted">Any other supporting documents</small>
+          <div id="additionalDocsPreview" class="mt-2"></div>
+        </div>
+      </div>
+
+      <!-- SUBMIT -->
+      <button type="submit" class="btn btn-apply w-100 mt-3">
+        Submit Loan Application
+      </button>
+
+    </form>
+
+  </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="app.js"></script>
+
+<!-- JS Modules -->
+<script type="module">
+import { auth, db } from "./firebase.js";
+import { collection, addDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    alert("Please login first to apply for a loan");
+    window.location.href = "login.html";
+    return;
+  }
+});
+
+const emiCalc = new EMICalculator();
+const eligibilityChecker = new LoanEligibilityChecker();
+
+const form = document.getElementById("loanForm");
+const loanType = document.getElementById("loanType");
+const loanAmount = document.getElementById("loanAmount");
+const annualIncome = document.getElementById("annualIncome");
+const loanTenure = document.getElementById("loanTenure");
+const documents = document.getElementById("documents");
+
+// Real-time EMI calculation
+function calculateEMI() {
+  const amount = parseFloat(loanAmount.value) || 0;
+  const tenure = parseFloat(loanTenure.value) || 5;
+  const type = loanType.value;
+
+  if (amount > 0 && type) {
+    const rate = emiCalc.getInterestRate(type);
+    const months = tenure * 12;
+    const emi = emiCalc.calculateEMI(amount, rate * 12, months);
+    const total = emiCalc.calculateTotalAmount(emi, months);
+    const interest = emiCalc.calculateTotalInterest(total, amount);
+
+    document.getElementById("emiPrincipal").value = emiCalc.formatCurrency(amount);
+    document.getElementById("emiRate").value = rate.toFixed(2);
+    document.getElementById("emiTenure").value = months;
+    document.getElementById("emiAmount").textContent = emiCalc.formatCurrency(emi);
+    document.getElementById("totalAmount").textContent = emiCalc.formatCurrency(total);
+    document.getElementById("totalInterest").textContent = emiCalc.formatCurrency(interest);
+    document.getElementById("emiResult").style.display = "block";
+  } else {
+    document.getElementById("emiResult").style.display = "none";
+  }
+}
+
+// Check eligibility
+function checkEligibility() {
+  const amount = parseFloat(loanAmount.value) || 0;
+  const income = parseFloat(annualIncome.value) || 0;
+  const employment = document.querySelector('select[name="employment"]').value;
+  const type = loanType.value;
+
+  if (amount > 0 && income > 0 && employment && type) {
+    const creditScore = eligibilityChecker.simulateCreditScore(employment, income);
+    const result = eligibilityChecker.checkEligibility(income, amount, employment, creditScore);
+    const scoreCategory = eligibilityChecker.getCreditScoreCategory(creditScore);
+
+    let html = `<div class="alert alert-${result.eligible ? 'success' : 'warning'}">
+      <h5><i class="fas fa-${result.eligible ? 'check-circle' : 'exclamation-triangle'}"></i> 
+      Eligibility: ${result.eligible ? 'Eligible' : 'Not Eligible'}</h5>
+      <p><strong>Credit Score:</strong> ${creditScore} (${scoreCategory.category})</p>
+      <p><strong>Maximum Eligible Amount:</strong> ${eligibilityChecker.formatCurrency(result.maxLoanAmount)}</p>`;
+
+    if (result.reasons.length > 0) {
+      html += `<ul class="mt-2">`;
+      result.reasons.forEach(reason => {
+        html += `<li>${reason}</li>`;
+      });
+      html += `</ul>`;
+    }
+
+    if (result.suggestions.length > 0) {
+      html += `<div class="mt-2"><strong>Suggestions:</strong><ul>`;
+      result.suggestions.forEach(suggestion => {
+        html += `<li>${suggestion}</li>`;
+      });
+      html += `</ul></div>`;
+    }
+
+    html += `</div>`;
+    document.getElementById("eligibilityResult").innerHTML = html;
+  } else {
+    document.getElementById("eligibilityResult").innerHTML = '';
+  }
+}
+
+// File preview function
+function previewFile(inputId, previewId, isImage = true) {
+  const input = document.getElementById(inputId);
+  const preview = document.getElementById(previewId);
+  
+  input.addEventListener('change', function(e) {
+    preview.innerHTML = '';
+    
+    if (this.files && this.files.length > 0) {
+      Array.from(this.files).forEach((file, index) => {
+        const fileSize = (file.size / 1024 / 1024).toFixed(2);
+        
+        if (fileSize > 5) {
+          preview.innerHTML += `<div class="alert alert-danger alert-sm">
+            <i class="fas fa-exclamation-triangle"></i> ${file.name} is too large (${fileSize} MB). Max size is 5MB.
+          </div>`;
+          return;
+        }
+        
+        if (isImage && file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            preview.innerHTML += `
+              <div class="mb-2 p-2 border rounded">
+                <img src="${e.target.result}" alt="Preview" class="img-thumbnail" style="max-height: 100px; max-width: 150px;">
+                <div class="mt-1">
+                  <small><i class="fas fa-file"></i> ${file.name} (${fileSize} MB)</small>
+                </div>
+              </div>
+            `;
+          };
+          reader.readAsDataURL(file);
+        } else {
+          preview.innerHTML += `
+            <div class="mb-2 p-2 border rounded">
+              <i class="fas fa-file-pdf fa-2x text-danger"></i>
+              <div class="mt-1">
+                <small><i class="fas fa-file"></i> ${file.name} (${fileSize} MB)</small>
+              </div>
+            </div>
+          `;
+        }
+      });
+    }
+  });
+}
+
+// Initialize file previews
+previewFile('aadhaar', 'aadhaarPreview', true);
+previewFile('pan', 'panPreview', true);
+previewFile('incomeProof', 'incomeProofPreview', true);
+previewFile('bankStatement', 'bankStatementPreview', true);
+previewFile('photo', 'photoPreview', true);
+previewFile('signature', 'signaturePreview', true);
+previewFile('additionalDocs', 'additionalDocsPreview', true);
+
+// Event listeners
+loanType.addEventListener('change', () => {
+  calculateEMI();
+  checkEligibility();
+});
+
+loanAmount.addEventListener('input', () => {
+  calculateEMI();
+  checkEligibility();
+});
+
+annualIncome.addEventListener('input', checkEligibility);
+loanTenure.addEventListener('input', calculateEMI);
+document.querySelector('select[name="employment"]').addEventListener('change', checkEligibility);
+
+// Form submission
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const user = auth.currentUser;
+  if (!user) {
+    alert("Please login first");
+    window.location.href = "login.html";
+    return;
+  }
+
+  // Show loading
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const originalText = submitBtn.innerHTML;
+  submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+  submitBtn.disabled = true;
+
+  // Validate all required documents are uploaded
+  const requiredDocs = ['aadhaar', 'pan', 'incomeProof', 'bankStatement', 'photo', 'signature'];
+  const missingDocs = [];
+  
+  for (const inputId of requiredDocs) {
+    const input = document.getElementById(inputId);
+    if (!input.files || input.files.length === 0) {
+      const docNames = {
+        'aadhaar': 'Aadhaar Card',
+        'pan': 'PAN Card',
+        'incomeProof': 'Income Proof',
+        'bankStatement': 'Bank Statement',
+        'photo': 'Passport Photo',
+        'signature': 'Signature'
+      };
+      missingDocs.push(docNames[inputId]);
+    }
+  }
+  
+  if (missingDocs.length > 0) {
+    alert(`Please upload the following required documents:\n${missingDocs.join('\n')}`);
+    submitBtn.innerHTML = originalText;
+    submitBtn.disabled = false;
+    return;
+  }
+
+  // Validate file sizes
+  const fileInputs = ['aadhaar', 'pan', 'incomeProof', 'bankStatement', 'photo', 'signature', 'additionalDocs'];
+  for (const inputId of fileInputs) {
+    const input = document.getElementById(inputId);
+    if (input.files && input.files.length > 0) {
+      for (let i = 0; i < input.files.length; i++) {
+        const file = input.files[i];
+        const fileSize = file.size / 1024 / 1024;
+        if (fileSize > 5) {
+          alert(`${file.name} is too large (${fileSize.toFixed(2)} MB). Maximum size is 5MB.`);
+          submitBtn.innerHTML = originalText;
+          submitBtn.disabled = false;
+          return;
+        }
+      }
+    }
+  }
+
+  const formData = new FormData(form);
+  formData.append("userId", user.uid);
+  formData.append("tenure", loanTenure.value);
+
+  try {
+    // Upload documents with categorization
+    const res = await fetch("uploadDocuments.php", {
+      method: "POST",
+      body: formData
+    });
+
+    const data = await res.json();
+
+    if (data.status === "success") {
+      // Save loan application to Firestore
+      const loanData = {
+        userId: user.uid,
+        userEmail: user.email,
+        name: formData.get("name"),
+        mobile: formData.get("mobile"),
+        email: formData.get("email"),
+        employmentType: formData.get("employment"),
+        loanType: formData.get("loanType"),
+        loanAmount: parseFloat(formData.get("amount")),
+        annualIncome: parseFloat(formData.get("income")),
+        tenure: parseFloat(formData.get("tenure")),
+        documents: data.documents || {}, // Now it's an object with document types
+        documentIds: data.fileIds || [], // Keep for backward compatibility
+        status: "Pending",
+        appliedDate: new Date().toISOString(),
+        lastUpdated: new Date().toISOString()
+      };
+
+      // Try to save to Firestore (optional - for real-time features)
+      // MongoDB is the primary storage
+      let firestoreSuccess = false;
+      try {
+        await addDoc(collection(db, "loanApplications"), loanData);
+        firestoreSuccess = true;
+        console.log("Saved to Firestore successfully");
+      } catch (firestoreError) {
+        console.error("Firestore error:", firestoreError);
+        // Continue anyway - MongoDB is primary storage
+        if (firestoreError.code === 'permission-denied') {
+          console.warn("Firestore permission denied - using MongoDB only. Please check Firebase security rules.");
+        }
+      }
+
+      // Save to MongoDB (PRIMARY STORAGE - Always works)
+      try {
+        const mongoResponse = await fetch("api.php?action=save-loan", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            userId: user.uid,
+            userEmail: user.email,
+            name: formData.get("name"),
+            mobile: formData.get("mobile"),
+            email: formData.get("email"),
+            employmentType: formData.get("employment"),
+            loanType: formData.get("loanType"),
+            loanAmount: parseFloat(formData.get("amount")),
+            annualIncome: parseFloat(formData.get("income")),
+            tenure: parseFloat(formData.get("tenure")),
+            documents: data.documents || {},
+            documentIds: data.fileIds || [],
+            status: "Pending",
+            appliedDate: new Date().toISOString()
+          })
+        });
+
+        const mongoResult = await mongoResponse.json();
+        if (mongoResult.success) {
+          const message = firestoreSuccess 
+            ? "Loan Application Submitted Successfully!\n\nSaved to MongoDB and Firestore."
+            : "Loan Application Submitted Successfully!\n\nSaved to MongoDB (primary storage).\nDocuments are visible in MongoDB Compass.";
+          alert(message);
+          location.href = "loan-status.html";
+        } else {
+          throw new Error(mongoResult.message || "Failed to save to MongoDB");
+        }
+      } catch (mongoError) {
+        console.error("MongoDB save error:", mongoError);
+        alert("Error saving application: " + mongoError.message + "\n\nPlease try again or contact support.");
+        submitBtn.innerHTML = originalText;
+        submitBtn.disabled = false;
+      }
+    } else {
+      alert("Upload failed: " + (data.message || "Unknown error"));
+      submitBtn.innerHTML = originalText;
+      submitBtn.disabled = false;
+    }
+  } catch (err) {
+    console.error(err);
+    alert("Server error: " + err.message);
+    submitBtn.innerHTML = originalText;
+    submitBtn.disabled = false;
+  }
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel | LoanBank</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+      <a class="navbar-brand" href="admin-dashboard.html"><i class="fas fa-shield-alt"></i> Admin Panel</a>
+      <div>
+        <a href="admin-analytics.php" class="btn btn-light btn-sm">
+          <i class="fas fa-chart-bar"></i> Analytics
+        </a>
+        <a href="admin-documents.html" class="btn btn-light btn-sm">
+          <i class="fas fa-folder-open"></i> Documents
+        </a>
+        <a href="view-mongodb-documents.php" class="btn btn-light btn-sm">
+          <i class="fas fa-database"></i> MongoDB View
+        </a>
+        <a href="#" class="btn btn-light btn-sm" id="logoutBtn">
+          <i class="fas fa-sign-out-alt"></i> Logout
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container mt-5 mb-5">
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+      <div class="col-md-3 mb-3">
+        <div class="stats-card">
+          <div class="number" id="totalApplications">0</div>
+          <div class="label">Total Applications</div>
+        </div>
+      </div>
+      <div class="col-md-3 mb-3">
+        <div class="stats-card" style="background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);">
+          <div class="number" id="pendingApplications">0</div>
+          <div class="label">Pending</div>
+        </div>
+      </div>
+      <div class="col-md-3 mb-3">
+        <div class="stats-card" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+          <div class="number" id="approvedApplications">0</div>
+          <div class="label">Approved</div>
+        </div>
+      </div>
+      <div class="col-md-3 mb-3">
+        <div class="stats-card" style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);">
+          <div class="number" id="rejectedApplications">0</div>
+          <div class="label">Rejected</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card shadow p-3 mb-4">
+      <div class="row align-items-center">
+        <div class="col-md-3">
+          <label class="form-label">Filter by Status</label>
+          <select id="statusFilter" class="form-select">
+            <option value="">All Status</option>
+            <option value="Pending">Pending</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Withdrawn">Withdrawn</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Filter by Loan Type</label>
+          <select id="typeFilter" class="form-select">
+            <option value="">All Types</option>
+            <option value="Home Loan">Home Loan</option>
+            <option value="Education Loan">Education Loan</option>
+            <option value="Personal Loan">Personal Loan</option>
+            <option value="Car Loan">Car Loan</option>
+            <option value="Business Loan">Business Loan</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Search</label>
+          <input type="text" id="searchInput" class="form-control" placeholder="Search by name, email, or mobile...">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">&nbsp;</label>
+          <button class="btn btn-primary w-100" onclick="loadLoans()">
+            <i class="fas fa-sync-alt"></i> Refresh
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loan Applications Table -->
+    <div class="card shadow">
+      <div class="card-header">
+        <h4 class="mb-0"><i class="fas fa-list"></i> Loan Applications</h4>
+      </div>
+      <div class="card-body">
+        <div id="loanTable">
+          <div class="text-center py-5">
+            <div class="spinner"></div>
+            <p class="text-muted mt-3">Loading applications...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Update Modal -->
+  <div class="modal fade" id="statusModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Update Loan Status</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="modalLoanId">
+          <div class="mb-3">
+            <label class="form-label">Status</label>
+            <select id="modalStatus" class="form-select">
+              <option value="Pending">Pending</option>
+              <option value="Under Review">Under Review</option>
+              <option value="Approved">Approved</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Remarks</label>
+            <textarea id="modalRemarks" class="form-control" rows="3" placeholder="Add remarks or comments..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" onclick="updateLoanStatus()">
+            <i class="fas fa-save"></i> Update Status
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script type="module">
+  import { auth } from "./firebase.js";
+  import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+  import { isAdminEmail } from "./auth-config.js";
+
+  // Require admin login
+  onAuthStateChanged(auth, (user) => {
+    if (!user) {
+      window.location.href = "login.html";
+      return;
+    }
+    if (!isAdminEmail(user.email)) {
+      alert("Access denied. Admin only.");
+      window.location.href = "customer-home.html";
+      return;
+    }
+  });
+
+  document.getElementById("logoutBtn").addEventListener("click", async (e) => {
+    e.preventDefault();
+    try {
+      await signOut(auth);
+      window.location.href = "login.html";
+    } catch (err) {
+      console.error(err);
+      window.location.href = "login.html";
+    }
+  });
+
+  let allLoans = [];
+
+  function loadLoans() {
+    const container = document.getElementById("loanTable");
+    container.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><p class="mt-2 text-muted">Loading...</p></div>';
+    fetch("api.php?action=loans&limit=100")
+      .then(res => res.json())
+      .then(data => {
+        if (!data.success) {
+          container.innerHTML = '<div class="alert alert-danger">Error loading applications. Please try again.</div>';
+          return;
+        }
+        allLoans = data.data || [];
+        updateStatistics();
+        displayLoans(allLoans);
+      })
+      .catch(err => {
+        console.error(err);
+        container.innerHTML = '<div class="alert alert-danger">Error loading applications. Please try again.</div>';
+      });
+  }
+
+  function updateStatistics() {
+    const total = allLoans.length;
+    const pending = allLoans.filter(l => l.status === "Pending" || l.status === "Under Review").length;
+    const approved = allLoans.filter(l => l.status === "Approved").length;
+    const rejected = allLoans.filter(l => l.status === "Rejected").length;
+
+    document.getElementById("totalApplications").textContent = total;
+    document.getElementById("pendingApplications").textContent = pending;
+    document.getElementById("approvedApplications").textContent = approved;
+    document.getElementById("rejectedApplications").textContent = rejected;
+  }
+
+  function displayLoans(loans) {
+    const container = document.getElementById("loanTable");
+    
+    if (loans.length === 0) {
+      container.innerHTML = '<div class="text-center py-5"><i class="fas fa-inbox fa-3x text-muted mb-3"></i><p class="text-muted">No applications found</p></div>';
+      return;
+    }
+
+    let html = '<div class="table-responsive"><table class="table table-hover"><thead><tr>' +
+      '<th>Date</th><th>Applicant</th><th>Loan Type</th><th>Amount</th><th>Status</th><th>Actions</th>' +
+      '</tr></thead><tbody>';
+
+    const esc = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    loans.forEach(loan => {
+      const date = loan.appliedDate ? new Date(loan.appliedDate).toLocaleDateString('en-IN') : 'N/A';
+      const statusClass = loan.status === "Approved" ? "status-approved" : loan.status === "Rejected" ? "status-rejected" : loan.status === "Under Review" ? "status-under-review" : "status-pending";
+      const lid = esc(loan.id); const st = esc(loan.status || 'Pending'); const rem = esc(loan.remarks || '');
+      html += `<tr>
+        <td>${date}</td>
+        <td><strong>${loan.name || 'N/A'}</strong><br><small class="text-muted">${loan.email || 'N/A'}</small><br><small class="text-muted">${loan.mobile || 'N/A'}</small></td>
+        <td>${loan.loanType || 'N/A'}</td>
+        <td>₹${(loan.loanAmount || 0).toLocaleString('en-IN')}</td>
+        <td><span class="badge ${statusClass}">${loan.status || 'Pending'}</span></td>
+        <td>
+          <button class="btn btn-sm btn-primary" onclick='openStatusModal("${lid}", "${st}", "${rem}")'><i class="fas fa-edit"></i> Update</button>
+          <button class="btn btn-sm btn-danger ms-1" onclick='deleteLoan("${lid}")'><i class="fas fa-trash"></i> Delete</button>
+        </td>
+      </tr>`;
+    });
+
+    html += '</tbody></table></div>';
+    container.innerHTML = html;
+  }
+
+  window.openStatusModal = function(loanId, status, remarks) {
+    document.getElementById("modalLoanId").value = loanId;
+    document.getElementById("modalStatus").value = status;
+    document.getElementById("modalRemarks").value = remarks;
+    new bootstrap.Modal(document.getElementById("statusModal")).show();
+  };
+
+  window.updateLoanStatus = async function() {
+    const loanId = document.getElementById("modalLoanId").value;
+    const status = document.getElementById("modalStatus").value;
+    const remarks = document.getElementById("modalRemarks").value;
+
+    try {
+      const res = await fetch("api.php?action=loan-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ loanId, status, remarks })
+      });
+      const data = await res.json();
+      if (!data.success) {
+        alert("Error: " + (data.message || "Update failed"));
+        return;
+      }
+      bootstrap.Modal.getInstance(document.getElementById("statusModal")).hide();
+      alert("Status updated successfully!");
+      loadLoans();
+    } catch (error) {
+      console.error("Error updating status:", error);
+      alert("Error updating status. Please try again.");
+    }
+  };
+
+  window.deleteLoan = async function(loanId) {
+    if (!confirm("Are you sure you want to delete this loan application? This cannot be undone.")) return;
+    try {
+      const res = await fetch("api.php?action=loan-delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ loanId })
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert("Loan deleted successfully.");
+        loadLoans();
+      } else {
+        alert("Error: " + (data.message || "Delete failed"));
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Error deleting loan. Please try again.");
+    }
+  };
+
+  // Filter functionality
+  document.getElementById("statusFilter").addEventListener("change", filterLoans);
+  document.getElementById("typeFilter").addEventListener("change", filterLoans);
+  document.getElementById("searchInput").addEventListener("input", filterLoans);
+
+  function filterLoans() {
+    const statusFilter = document.getElementById("statusFilter").value;
+    const typeFilter = document.getElementById("typeFilter").value;
+    const searchTerm = document.getElementById("searchInput").value.toLowerCase();
+
+    let filtered = allLoans;
+
+    if (statusFilter) {
+      filtered = filtered.filter(l => l.status === statusFilter);
+    }
+
+    if (typeFilter) {
+      filtered = filtered.filter(l => l.loanType === typeFilter);
+    }
+
+    if (searchTerm) {
+      filtered = filtered.filter(l => 
+        (l.name && l.name.toLowerCase().includes(searchTerm)) ||
+        (l.email && l.email.toLowerCase().includes(searchTerm)) ||
+        (l.mobile && l.mobile.includes(searchTerm))
+      );
+    }
+
+    displayLoans(filtered);
+  }
+
+  loadLoans();
+  </script>
+</body>
+</html>

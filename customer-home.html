@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | LoanBank</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="customer-home.html">LoanBank</a>
+            <div class="d-flex gap-1">
+                <a href="apply-loan.html" class="btn btn-light btn-sm">Apply Loan</a>
+                <a href="loan-status.html" class="btn btn-light btn-sm">Status</a>
+                <a href="#" class="btn btn-light btn-sm" id="logoutBtn">Logout</a>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container mt-5 mb-5">
+        <!-- Welcome Section -->
+        <div class="card shadow p-4 mb-4 fade-in">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h3 class="text-primary-custom">Welcome back!</h3>
+                    <p class="text-muted mb-0" id="userEmail">Loading...</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <a href="apply-loan.html" class="btn btn-primary btn-lg">
+                        <i class="fas fa-plus-circle"></i> Apply for Loan
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Stats -->
+        <div class="row mb-4" id="quickStats">
+            <div class="col-md-4 mb-3">
+                <div class="stats-card">
+                    <div class="number" id="totalLoans">0</div>
+                    <div class="label">Total Applications</div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="stats-card" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+                    <div class="number" id="approvedLoans">0</div>
+                    <div class="label">Approved Loans</div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="stats-card" style="background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);">
+                    <div class="number" id="pendingLoans">0</div>
+                    <div class="label">Pending Applications</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Loan Products -->
+        <h4 class="section-title">Available Loan Products</h4>
+        <div class="row mt-4">
+            <div class="col-md-4 mb-4">
+                <div class="loan-product-card" onclick="window.location='apply-loan.html'">
+                    <div class="icon">🏠</div>
+                    <h5>Home Loan</h5>
+                    <p>Up to ₹5 Crores | Interest from 8.5%</p>
+                    <small class="text-muted">Tenure: Up to 30 years</small>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="loan-product-card" onclick="window.location='apply-loan.html'">
+                    <div class="icon">🎓</div>
+                    <h5>Education Loan</h5>
+                    <p>Up to ₹50 Lakhs | Interest from 7.5%</p>
+                    <small class="text-muted">Tenure: Up to 15 years</small>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="loan-product-card" onclick="window.location='apply-loan.html'">
+                    <div class="icon">💼</div>
+                    <h5>Personal Loan</h5>
+                    <p>Up to ₹40 Lakhs | Interest from 12.5%</p>
+                    <small class="text-muted">Tenure: Up to 5 years</small>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="loan-product-card" onclick="window.location='apply-loan.html'">
+                    <div class="icon">🚗</div>
+                    <h5>Car Loan</h5>
+                    <p>Up to ₹30 Lakhs | Interest from 9.5%</p>
+                    <small class="text-muted">Tenure: Up to 7 years</small>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="loan-product-card" onclick="window.location='apply-loan.html'">
+                    <div class="icon">🏢</div>
+                    <h5>Business Loan</h5>
+                    <p>Up to ₹1 Crore | Interest from 11%</p>
+                    <small class="text-muted">Tenure: Up to 10 years</small>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="loan-product-card" onclick="window.location='loan-status.html'">
+                    <div class="icon">📊</div>
+                    <h5>View Status</h5>
+                    <p>Check your loan application status</p>
+                    <small class="text-muted">Track all your applications</small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Applications -->
+        <h4 class="section-title">Recent Applications</h4>
+        <div class="card shadow mt-3">
+            <div class="card-body">
+                <div id="recentApplications">
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-spinner fa-spin fa-2x"></i>
+                        <p class="mt-2">Loading...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module">
+        import { auth } from "./firebase.js";
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        
+        let currentUserId = '';
+
+        function loadUserLoans(userId) {
+            currentUserId = userId;
+            const container = document.getElementById("recentApplications");
+            
+            fetch("api.php?action=loans&userId=" + encodeURIComponent(userId) + "&limit=10")
+                .then(res => res.json())
+                .then(data => {
+                    if (!data.success) {
+                        container.innerHTML = '<div class="alert alert-danger">Error loading applications. Please try again.</div>';
+                        return;
+                    }
+                    
+                    const loans = data.data || [];
+                    const totalLoans = loans.length;
+                    const approvedCount = loans.filter(l => l.status === "Approved").length;
+                    const pendingCount = loans.filter(l => l.status === "Pending" || l.status === "Under Review").length;
+                    
+                    document.getElementById("totalLoans").textContent = totalLoans;
+                    document.getElementById("approvedLoans").textContent = approvedCount;
+                    document.getElementById("pendingLoans").textContent = pendingCount;
+                    
+                    if (loans.length === 0) {
+                        container.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-inbox fa-3x mb-3"></i><p>No applications yet. Apply for your first loan!</p><a href="apply-loan.html" class="btn btn-primary btn-sm">Apply for Loan</a></div>';
+                    } else {
+                        let html = '<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Loan Type</th><th>Amount</th><th>Applied Date</th><th>Status</th><th>Action</th></tr></thead><tbody>';
+                        
+                        loans.forEach(loan => {
+                            const date = loan.appliedDate ? new Date(loan.appliedDate).toLocaleDateString('en-IN') : 'N/A';
+                            const statusClass = loan.status === "Approved" ? "status-approved" : loan.status === "Rejected" ? "status-rejected" : loan.status === "Withdrawn" ? "status-rejected" : loan.status === "Under Review" ? "status-under-review" : "status-pending";
+                            const canWithdraw = (loan.status === "Pending" || loan.status === "Under Review");
+                            const lid = String(loan.id || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+                            const withdrawBtn = canWithdraw ? `<button class="btn btn-sm btn-outline-warning ms-1" onclick="withdrawLoan('${lid}')"><i class="fas fa-times"></i> Withdraw</button>` : '';
+                            html += `<tr><td>${loan.loanType || 'N/A'}</td><td>₹${(loan.loanAmount || 0).toLocaleString('en-IN')}</td><td>${date}</td><td><span class="badge ${statusClass}">${loan.status || 'Pending'}</span></td><td><a href="loan-status.html" class="btn btn-sm btn-outline-primary">View</a>${withdrawBtn}</td></tr>`;
+                        });
+                        
+                        html += '</tbody></table></div>';
+                        container.innerHTML = html;
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    document.getElementById("recentApplications").innerHTML = '<div class="alert alert-danger">Error loading applications. Please try again.</div>';
+                });
+        }
+        
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+            
+            document.getElementById("userEmail").textContent = user.email;
+            loadUserLoans(user.uid);
+        });
+
+        window.withdrawLoan = async function(loanId) {
+            if (!confirm("Are you sure you want to withdraw this application?")) return;
+            try {
+                const res = await fetch("api.php?action=loan-withdraw", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ loanId, userId: currentUserId })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert("Application withdrawn successfully.");
+                    loadUserLoans(currentUserId);
+                } else {
+                    alert("Error: " + (data.message || "Withdraw failed"));
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Error withdrawing application. Please try again.");
+            }
+        };
+
+        document.getElementById("logoutBtn").addEventListener("click", async (e) => {
+            e.preventDefault();
+            try {
+                await signOut(auth);
+                window.location.href = "login.html";
+            } catch (err) {
+                console.error(err);
+                window.location.href = "login.html";
+            }
+        });
+    </script>
+</body>
+</html>

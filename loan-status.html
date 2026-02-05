@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loan Status | LoanBank</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="customer-home.html">LoanBank</a>
+            <a href="customer-home.html" class="btn btn-light btn-sm">Back</a>
+        </div>
+    </nav>
+    
+    <div class="container mt-5 mb-5">
+        <h3 class="text-primary-custom mb-4">Your Loan Applications</h3>
+        
+        <div id="loanApplications">
+            <div class="text-center py-5">
+                <div class="spinner"></div>
+                <p class="text-muted mt-3">Loading your applications...</p>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module">
+        import { auth } from "./firebase.js";
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        
+        let currentUserId = '';
+
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+            currentUserId = user.uid;
+            const container = document.getElementById("loanApplications");
+            container.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary"></div><p class="mt-2 text-muted">Loading...</p></div>';
+            
+            fetch("api.php?action=loans&userId=" + encodeURIComponent(user.uid))
+                .then(res => res.json())
+                .then(data => {
+                    if (!data.success) {
+                        container.innerHTML = '<div class="alert alert-danger">Error loading applications. Please try again.</div>';
+                        return;
+                    }
+                    
+                    const loans = data.data || [];
+                    
+                    if (loans.length === 0) {
+                        container.innerHTML = `<div class="card shadow text-center py-5">
+                            <i class="fas fa-inbox fa-4x text-muted mb-3"></i>
+                            <h4 class="text-muted">No Applications Found</h4>
+                            <p class="text-muted">You haven't applied for any loans yet.</p>
+                            <a href="apply-loan.html" class="btn btn-primary mt-3"><i class="fas fa-plus-circle"></i> Apply for Loan</a>
+                        </div>`;
+                        return;
+                    }
+                    
+                    let html = '<div class="row">';
+                    
+                    loans.forEach(loan => {
+                        const date = loan.appliedDate ? new Date(loan.appliedDate).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' }) : 'N/A';
+                        const lastUpdated = loan.lastUpdated ? new Date(loan.lastUpdated).toLocaleDateString('en-IN') : 'N/A';
+                        const statusClass = loan.status === "Approved" ? "status-approved" : loan.status === "Rejected" ? "status-rejected" : loan.status === "Withdrawn" ? "status-rejected" : loan.status === "Under Review" ? "status-under-review" : "status-pending";
+                        const progress = loan.status === "Approved" ? 100 : loan.status === "Rejected" ? 100 : loan.status === "Withdrawn" ? 100 : loan.status === "Under Review" ? 75 : loan.status === "Pending" ? 25 : 0;
+                        const canWithdraw = (loan.status === "Pending" || loan.status === "Under Review");
+                        const lid = String(loan.id || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/'/g, "\\'");
+                        const withdrawBtn = canWithdraw ? `<button class="btn btn-sm btn-outline-warning" onclick="withdrawLoan('${lid}')"><i class="fas fa-times"></i> Withdraw</button>` : '';
+                        html += `<div class="col-md-6 mb-4"><div class="card shadow">
+                            <div class="card-header d-flex justify-content-between align-items-center"><h5 class="mb-0">${loan.loanType || 'N/A'}</h5><span class="badge ${statusClass}">${loan.status || 'Pending'}</span></div>
+                            <div class="card-body">
+                                <p class="mb-2"><strong>Loan Amount:</strong> <span class="text-primary">₹${(loan.loanAmount || 0).toLocaleString('en-IN')}</span></p>
+                                <p class="mb-2"><strong>Annual Income:</strong> ₹${(loan.annualIncome || 0).toLocaleString('en-IN')}</p>
+                                <p class="mb-2"><strong>Employment:</strong> ${loan.employmentType || 'N/A'}</p>
+                                <p class="mb-2"><strong>Applied:</strong> ${date}</p>
+                                ${loan.remarks ? `<p class="mb-2"><strong>Remarks:</strong> <em>${loan.remarks}</em></p>` : ''}
+                                <div class="progress"><div class="progress-bar" style="width:${progress}%">${progress}%</div></div>
+                            </div>
+                            <div class="card-footer d-flex justify-content-between align-items-center"><small class="text-muted">Last Updated: ${lastUpdated}</small>${withdrawBtn}</div>
+                        </div></div>`;
+                    });
+                    
+                    html += '</div>';
+                    container.innerHTML = html;
+                })
+                .catch(err => {
+                    console.error(err);
+                    container.innerHTML = '<div class="alert alert-danger">Error loading applications. Please try again.</div>';
+                });
+        });
+
+        window.withdrawLoan = async function(loanId) {
+            if (!confirm("Are you sure you want to withdraw this application?")) return;
+            try {
+                const res = await fetch("api.php?action=loan-withdraw", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ loanId, userId: currentUserId })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert("Application withdrawn successfully.");
+                    location.reload();
+                } else {
+                    alert("Error: " + (data.message || "Withdraw failed"));
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Error withdrawing application. Please try again.");
+            }
+        };
+    </script>
+</body>
+</html>
